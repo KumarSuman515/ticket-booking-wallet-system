@@ -1,0 +1,979 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "name": "Ticket Booking & Wallet API",
+    "description": "Complete API collection for the Ticket Booking + Wallet + Admin system.\n\n## Setup\n1. Set the `baseUrl` collection variable to your server (default: `http://localhost:5000/api`).\n2. Run **Auth / Signup** or **Auth / Login** — the `token` variable is automatically saved.\n3. All protected requests use `{{token}}` in the Authorization header.\n\n## Notes\n- All monetary amounts are in **paise** (integer). ₹100 = `10000`.\n- Idempotency-Key headers are pre-filled with example UUIDs — change them between runs to test idempotency behaviour.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000/api",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "adminToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "eventId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seatId1",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "seatId2",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "bookingId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "User registration, login, admin login, and profile.",
+      "item": [
+        {
+          "name": "Signup",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  console.log('Token saved:', body.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Jane Doe\",\n  \"email\": \"jane@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/signup",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "signup"]
+            },
+            "description": "Register a new user account. A wallet is automatically created on signup. Saves the JWT to the `token` collection variable."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"token\": \"<jwt>\",\n  \"user\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"name\": \"Jane Doe\",\n    \"email\": \"jane@example.com\",\n    \"role\": \"user\"\n  }\n}"
+            },
+            {
+              "name": "409 Email Already Registered",
+              "status": "Conflict",
+              "code": 409,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Email already registered\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('token', body.token);",
+                  "  console.log('Token saved:', body.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"jane@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Login as a regular user. Saves the JWT to the `token` collection variable."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"token\": \"<jwt>\",\n  \"user\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"name\": \"Jane Doe\",\n    \"email\": \"jane@example.com\",\n    \"role\": \"user\"\n  }\n}"
+            },
+            {
+              "name": "401 Invalid Credentials",
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Invalid email or password\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Admin Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('adminToken', body.token);",
+                  "  console.log('Admin token saved:', body.token);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@example.com\",\n  \"password\": \"adminpassword123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/admin/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "admin", "login"]
+            },
+            "description": "Login as an admin user. Saves the JWT to the `adminToken` collection variable."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"token\": \"<jwt>\",\n  \"user\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d2\",\n    \"name\": \"Admin\",\n    \"email\": \"admin@example.com\",\n    \"role\": \"admin\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            },
+            "description": "Returns the currently authenticated user's profile."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"user\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"name\": \"Jane Doe\",\n    \"email\": \"jane@example.com\",\n    \"role\": \"user\",\n    \"isActive\": true\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Events",
+      "description": "Browse and manage events. Listing is public; create/update/delete require admin.",
+      "item": [
+        {
+          "name": "List Events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events?page=1&limit=9",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"],
+              "query": [
+                { "key": "page", "value": "1", "description": "Page number (default: 1)" },
+                { "key": "limit", "value": "9", "description": "Results per page (max: 50)" },
+                { "key": "status", "value": "upcoming", "disabled": true, "description": "Filter by status: upcoming | ongoing | completed | cancelled" },
+                { "key": "category", "value": "Music", "disabled": true, "description": "Filter by category (case-insensitive partial match)" },
+                { "key": "search", "value": "rock", "disabled": true, "description": "Search in title, description, and venue" }
+              ]
+            },
+            "description": "Public endpoint — no auth required. Returns paginated events sorted by date ascending."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"events\": [\n    {\n      \"_id\": \"{{eventId}}\",\n      \"title\": \"Rock Night\",\n      \"venue\": \"City Arena\",\n      \"date\": \"2026-12-25T19:00:00.000Z\",\n      \"pricePerSeat\": 50000,\n      \"totalSeats\": 200,\n      \"availableSeats\": 180,\n      \"category\": \"Music\",\n      \"status\": \"upcoming\"\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 3,\n  \"total\": 25\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Event by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Public endpoint. Returns a single event by its ID."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"event\": {\n    \"_id\": \"{{eventId}}\",\n    \"title\": \"Rock Night\",\n    \"description\": \"Live rock concert featuring top bands\",\n    \"venue\": \"City Arena\",\n    \"date\": \"2026-12-25T19:00:00.000Z\",\n    \"pricePerSeat\": 50000,\n    \"totalSeats\": 200,\n    \"availableSeats\": 180,\n    \"category\": \"Music\",\n    \"status\": \"upcoming\"\n  }\n}"
+            },
+            {
+              "name": "404 Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Event not found\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Event (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('eventId', body.event._id);",
+                  "  console.log('eventId saved:', body.event._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Rock Night\",\n  \"description\": \"Live rock concert featuring top bands\",\n  \"venue\": \"City Arena, Mumbai\",\n  \"date\": \"2026-12-25T19:00:00.000Z\",\n  \"pricePerSeat\": 50000,\n  \"totalSeats\": 0,\n  \"category\": \"Music\",\n  \"status\": \"upcoming\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events",
+              "host": ["{{baseUrl}}"],
+              "path": ["events"]
+            },
+            "description": "Admin only. `pricePerSeat` is in paise (₹500 = 50000). Set `totalSeats: 0` when you plan to bulk-create seats separately. Saves the new `eventId` to the collection variable."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"event\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0e1\",\n    \"title\": \"Rock Night\",\n    \"venue\": \"City Arena, Mumbai\",\n    \"date\": \"2026-12-25T19:00:00.000Z\",\n    \"pricePerSeat\": 50000,\n    \"totalSeats\": 0,\n    \"availableSeats\": 0,\n    \"category\": \"Music\",\n    \"status\": \"upcoming\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Event (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Rock Night — Special Edition\",\n  \"status\": \"upcoming\",\n  \"pricePerSeat\": 60000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Admin only. Send only the fields you want to update. Allowed: `title`, `description`, `venue`, `date`, `pricePerSeat`, `category`, `status`, `totalSeats`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"event\": { \"_id\": \"{{eventId}}\", \"title\": \"Rock Night — Special Edition\", \"pricePerSeat\": 60000 }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Delete Event (Admin)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/events/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["events", "{{eventId}}"]
+            },
+            "description": "Admin only. Permanently deletes the event document."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Event deleted\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Seats",
+      "description": "Seat listing, reservation (5-min hold), release, and bulk creation.",
+      "item": [
+        {
+          "name": "Get Seats for Event",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/seats/event/{{eventId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["seats", "event", "{{eventId}}"]
+            },
+            "description": "Returns all seats for the event. Also auto-releases any expired reservations before responding. Seat statuses: `available`, `reserved`, `booked`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"seats\": [\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0f1\",\n      \"eventId\": \"{{eventId}}\",\n      \"seatNumber\": \"A1\",\n      \"row\": \"A\",\n      \"section\": \"General\",\n      \"status\": \"available\",\n      \"price\": 50000,\n      \"reservedBy\": null,\n      \"reservedUntil\": null\n    },\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0f2\",\n      \"seatNumber\": \"A2\",\n      \"row\": \"A\",\n      \"status\": \"reserved\",\n      \"price\": 50000,\n      \"reservedUntil\": \"2026-08-18T10:05:00.000Z\"\n    }\n  ]\n}"
+            }
+          ]
+        },
+        {
+          "name": "Reserve Seats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  if (body.reserved && body.reserved.length > 0) {",
+                  "    pm.collectionVariables.set('seatId1', body.reserved[0]._id);",
+                  "    if (body.reserved.length > 1) {",
+                  "      pm.collectionVariables.set('seatId2', body.reserved[1]._id);",
+                  "    }",
+                  "    console.log('seatId1 saved:', body.reserved[0]._id);",
+                  "  }",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "reserve-001-unique-key-change-me", "description": "Change this UUID for each new reservation attempt" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"seatIds\": [\"{{seatId1}}\", \"{{seatId2}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/seats/reserve",
+              "host": ["{{baseUrl}}"],
+              "path": ["seats", "reserve"]
+            },
+            "description": "Atomically reserves seats for 5 minutes. If any seat is unavailable, all reservations in this batch are rolled back.\n\n**Max 10 seats per request.**\n\nSend `Idempotency-Key` header to safely retry without double-reserving."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"reserved\": [\n    { \"_id\": \"{{seatId1}}\", \"seatNumber\": \"A1\", \"status\": \"reserved\", \"reservedUntil\": \"2026-08-18T10:05:00.000Z\" },\n    { \"_id\": \"{{seatId2}}\", \"seatNumber\": \"A2\", \"status\": \"reserved\", \"reservedUntil\": \"2026-08-18T10:05:00.000Z\" }\n  ],\n  \"reservedUntil\": \"2026-08-18T10:05:00.000Z\"\n}"
+            },
+            {
+              "name": "409 Seats Not Available",
+              "status": "Conflict",
+              "code": 409,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Seats no longer available: A1, A2\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Release Seats",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seatIds\": [\"{{seatId1}}\", \"{{seatId2}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/seats/release",
+              "host": ["{{baseUrl}}"],
+              "path": ["seats", "release"]
+            },
+            "description": "Releases seats that are currently reserved by the authenticated user, making them available again. Used when a user abandons a reservation before booking."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Seats released\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Bulk Create Seats (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"count\": 60,\n  \"rows\": \"A,B,C\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/seats/bulk",
+              "host": ["{{baseUrl}}"],
+              "path": ["seats", "bulk"]
+            },
+            "description": "Admin only. Creates `count` seats for the event and updates `event.totalSeats` / `event.availableSeats`.\n\n`rows` (optional) — comma-separated row labels, e.g. `\"A,B,C\"`. Seats will be distributed evenly across rows (A1, A2…, B1, B2…). If omitted, seats are numbered sequentially.\n\nMax 500 seats per request."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"60 seats created\",\n  \"insertedCount\": 60\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Bookings",
+      "description": "Create bookings, view own bookings, and self-cancel with auto-refund.",
+      "item": [
+        {
+          "name": "Create Booking",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('bookingId', body.booking._id);",
+                  "  console.log('bookingId saved:', body.booking._id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "booking-001-unique-key-change-me", "description": "Change this UUID for each new booking attempt" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"eventId\": \"{{eventId}}\",\n  \"seatIds\": [\"{{seatId1}}\", \"{{seatId2}}\"]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/bookings",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings"]
+            },
+            "description": "Confirms a booking in a single atomic MongoDB transaction:\n1. Validates seats are reserved by this user\n2. Debits wallet\n3. Marks seats as `booked`\n4. Creates `Booking` document\n5. Decrements `event.availableSeats`\n\nSeats must already be reserved via `POST /seats/reserve`. Send `Idempotency-Key` to safely retry without duplicate charges."
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "Created",
+              "code": 201,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"booking\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0a1\",\n    \"userId\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"eventId\": \"{{eventId}}\",\n    \"seats\": [\n      { \"seatId\": \"{{seatId1}}\", \"seatNumber\": \"A1\", \"price\": 50000 },\n      { \"seatId\": \"{{seatId2}}\", \"seatNumber\": \"A2\", \"price\": 50000 }\n    ],\n    \"totalAmount\": 100000,\n    \"status\": \"confirmed\",\n    \"transactionId\": \"64f1a2b3c4d5e6f7a8b9c0b1\",\n    \"createdAt\": \"2026-08-18T10:00:00.000Z\"\n  }\n}"
+            },
+            {
+              "name": "402 Insufficient Balance",
+              "status": "Payment Required",
+              "code": 402,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Insufficient wallet balance\"\n}"
+            },
+            {
+              "name": "400 Reservation Expired",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Reservation for seat A1 has expired\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "My Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/my?page=1&limit=10",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "my"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "10" },
+                { "key": "status", "value": "confirmed", "disabled": true, "description": "Filter: confirmed | cancelled | refunded | pending" }
+              ]
+            },
+            "description": "Returns the authenticated user's bookings, newest first, with event and transaction details populated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"bookings\": [\n    {\n      \"_id\": \"{{bookingId}}\",\n      \"status\": \"confirmed\",\n      \"totalAmount\": 100000,\n      \"seats\": [{\"seatNumber\": \"A1\"}, {\"seatNumber\": \"A2\"}],\n      \"eventId\": { \"title\": \"Rock Night\", \"venue\": \"City Arena\", \"date\": \"2026-12-25T19:00:00.000Z\" },\n      \"transactionId\": { \"amount\": 100000, \"type\": \"debit\" }\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 1,\n  \"total\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Booking by ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}"]
+            },
+            "description": "Returns full booking detail. Users can only access their own bookings; admins can access any."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"booking\": {\n    \"_id\": \"{{bookingId}}\",\n    \"status\": \"confirmed\",\n    \"totalAmount\": 100000,\n    \"seats\": [{\"seatId\": \"{{seatId1}}\", \"seatNumber\": \"A1\", \"price\": 50000}],\n    \"eventId\": { \"title\": \"Rock Night\", \"venue\": \"City Arena\", \"date\": \"2026-12-25T19:00:00.000Z\" },\n    \"transactionId\": { \"amount\": 100000, \"type\": \"debit\", \"status\": \"success\" },\n    \"refundTransactionId\": null,\n    \"cancelledAt\": null\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cancel Booking (User)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/{{bookingId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["bookings", "{{bookingId}}", "cancel"]
+            },
+            "description": "User self-cancel. Atomically cancels the booking, releases seats back to `available`, restores `event.availableSeats`, and issues a **full wallet refund** in the same transaction. Booking status becomes `refunded`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Booking cancelled and wallet refunded\",\n  \"booking\": {\n    \"_id\": \"{{bookingId}}\",\n    \"status\": \"refunded\",\n    \"cancelledAt\": \"2026-08-18T11:00:00.000Z\",\n    \"refundTransactionId\": \"64f1a2b3c4d5e6f7a8b9c0c1\"\n  }\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Wallet",
+      "description": "View balance, top-up, and transaction history.",
+      "item": [
+        {
+          "name": "Get Wallet Balance",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet"]
+            },
+            "description": "Returns the authenticated user's wallet including the current balance (in paise)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"wallet\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0w1\",\n    \"userId\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"balance\": 500000,\n    \"version\": 3,\n    \"updatedAt\": \"2026-08-18T09:30:00.000Z\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Add Money (Top-Up)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Idempotency-Key", "value": "topup-001-unique-key-change-me", "description": "Change this UUID for each new top-up" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": 500000\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/wallet/add",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "add"]
+            },
+            "description": "Credits the wallet. `amount` must be a **positive integer in paise** (₹5000 = `500000`).\n\nMax single top-up: ₹1,00,000 (10,000,000 paise).\n\nSend `Idempotency-Key` to safely retry without double crediting."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"transaction\": {\n    \"_id\": \"64f1a2b3c4d5e6f7a8b9c0t1\",\n    \"userId\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n    \"type\": \"credit\",\n    \"amount\": 500000,\n    \"description\": \"Wallet top-up\",\n    \"status\": \"success\",\n    \"createdAt\": \"2026-08-18T10:00:00.000Z\"\n  },\n  \"wallet\": {\n    \"balance\": 1000000\n  }\n}"
+            },
+            {
+              "name": "400 Invalid Amount",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Amount must be a positive integer (paise/cents)\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get Transaction History",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/wallet/transactions?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["wallet", "transactions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20", "description": "Max 50" },
+                { "key": "type", "value": "debit", "disabled": true, "description": "Filter by type: credit | debit | refund" }
+              ]
+            },
+            "description": "Returns the user's paginated transaction history sorted newest first. Each transaction is linked to a booking if applicable."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"transactions\": [\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0t2\",\n      \"type\": \"debit\",\n      \"amount\": 100000,\n      \"description\": \"Booking for event ...\",\n      \"status\": \"success\",\n      \"bookingId\": { \"status\": \"confirmed\" },\n      \"createdAt\": \"2026-08-18T10:00:00.000Z\"\n    },\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0t1\",\n      \"type\": \"credit\",\n      \"amount\": 500000,\n      \"description\": \"Wallet top-up\",\n      \"status\": \"success\",\n      \"createdAt\": \"2026-08-18T09:00:00.000Z\"\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 1,\n  \"total\": 2\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Admin",
+      "description": "Admin-only routes. All require `adminToken` in the Authorization header.",
+      "item": [
+        {
+          "name": "Dashboard Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/stats",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "stats"]
+            },
+            "description": "Returns a summary for the admin dashboard: total users, events, bookings by status, and total revenue (sum of all successful debit transactions in paise)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"stats\": {\n    \"totalUsers\": 42,\n    \"totalEvents\": 8,\n    \"totalBookings\": 130,\n    \"confirmedBookings\": 115,\n    \"cancelledBookings\": 10,\n    \"totalRevenue\": 5750000\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Bookings",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/bookings?page=1&limit=15",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "bookings"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "15", "description": "Max 100" },
+                { "key": "status", "value": "confirmed", "disabled": true, "description": "Filter by status: confirmed | cancelled | refunded | pending" },
+                { "key": "eventId", "value": "{{eventId}}", "disabled": true, "description": "Filter by event" },
+                { "key": "search", "value": "jane", "disabled": true, "description": "Search by user name or email" }
+              ]
+            },
+            "description": "Admin view of all bookings across all users, with user and event details populated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"bookings\": [\n    {\n      \"_id\": \"{{bookingId}}\",\n      \"status\": \"confirmed\",\n      \"totalAmount\": 100000,\n      \"userId\": { \"name\": \"Jane Doe\", \"email\": \"jane@example.com\" },\n      \"eventId\": { \"title\": \"Rock Night\", \"venue\": \"City Arena\", \"date\": \"2026-12-25T19:00:00.000Z\" },\n      \"createdAt\": \"2026-08-18T10:00:00.000Z\"\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 1,\n  \"total\": 1\n}"
+            }
+          ]
+        },
+        {
+          "name": "Cancel Booking (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Cancelled due to event policy violation\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/bookings/{{bookingId}}/cancel",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "bookings", "{{bookingId}}", "cancel"]
+            },
+            "description": "Admin cancel — marks booking as `cancelled` and releases seats. **Does NOT automatically refund.** Call `POST /admin/bookings/:id/refund` separately to issue the wallet credit.\n\n`note` is optional and stored on the booking as `adminNote`."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Booking cancelled and wallet refunded\",\n  \"booking\": { \"_id\": \"{{bookingId}}\", \"status\": \"cancelled\", \"cancelledAt\": \"2026-08-18T12:00:00.000Z\" }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Refund Booking (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Approved refund after customer complaint\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/admin/bookings/{{bookingId}}/refund",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "bookings", "{{bookingId}}", "refund"]
+            },
+            "description": "Issues a wallet credit for a booking that is already in `cancelled` status. Can only be called once per booking (`refundTransactionId` is set after the first call).\n\n`note` is optional."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Refund issued to wallet\",\n  \"booking\": { \"_id\": \"{{bookingId}}\", \"status\": \"refunded\", \"refundTransactionId\": \"64f1a2b3c4d5e6f7a8b9c0r1\" }\n}"
+            },
+            {
+              "name": "400 Already Refunded",
+              "status": "Bad Request",
+              "code": 400,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Booking has already been refunded\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Transactions",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/transactions?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "transactions"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20", "description": "Max 100" },
+                { "key": "type", "value": "debit", "disabled": true, "description": "Filter: credit | debit | refund" },
+                { "key": "userId", "value": "", "disabled": true, "description": "Filter by user ObjectId" },
+                { "key": "search", "value": "jane", "disabled": true, "description": "Search by user name or email" }
+              ]
+            },
+            "description": "Admin view of all wallet transactions across all users, with user and booking details populated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"transactions\": [\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0t3\",\n      \"type\": \"debit\",\n      \"amount\": 100000,\n      \"status\": \"success\",\n      \"userId\": { \"name\": \"Jane Doe\", \"email\": \"jane@example.com\" },\n      \"bookingId\": { \"status\": \"confirmed\" },\n      \"createdAt\": \"2026-08-18T10:00:00.000Z\"\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 5,\n  \"total\": 98\n}"
+            }
+          ]
+        },
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/users?page=1&limit=20",
+              "host": ["{{baseUrl}}"],
+              "path": ["admin", "users"],
+              "query": [
+                { "key": "page", "value": "1" },
+                { "key": "limit", "value": "20", "description": "Max 100" },
+                { "key": "search", "value": "", "disabled": true, "description": "Search by name or email" }
+              ]
+            },
+            "description": "Returns all users with `role: 'user'` along with their current wallet balance attached. Sorted by creation date descending."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"users\": [\n    {\n      \"_id\": \"64f1a2b3c4d5e6f7a8b9c0d1\",\n      \"name\": \"Jane Doe\",\n      \"email\": \"jane@example.com\",\n      \"role\": \"user\",\n      \"isActive\": true,\n      \"walletBalance\": 400000,\n      \"createdAt\": \"2026-08-01T08:00:00.000Z\"\n    }\n  ],\n  \"page\": 1,\n  \"totalPages\": 3,\n  \"total\": 42\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health Check",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/health",
+              "protocol": "http",
+              "host": ["localhost"],
+              "port": "5000",
+              "path": ["health"]
+            },
+            "description": "Server health check — no auth required. Returns uptime and current timestamp."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"success\": true,\n  \"status\": \"ok\",\n  \"timestamp\": \"2026-08-18T10:00:00.000Z\",\n  \"uptime\": 3600.42\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
