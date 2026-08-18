@@ -20,8 +20,21 @@ const app = express();
 
 // ── Security & utility middleware ─────────────────────────────────────────────
 app.use(helmet());
+
+
+const allowedOrigins = [
+  'https://ticket-booking-wallet-system.vercel.app',
+  'http://localhost:3000',
+];
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: function (origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) {
+      callback(null, true);
+    } else {
+      callback(new Error('Not allowed by CORS'));
+    }
+  },
   credentials: true,
 }));
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
@@ -41,7 +54,7 @@ app.use('/api', rateLimit({
 // Auth routes — 100 per 15 min per IP (prevents brute-force on login/signup)
 app.use('/api/auth', rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 200,
   message: { success: false, message: 'Too many auth attempts. Please try again later.' },
 }));
 
